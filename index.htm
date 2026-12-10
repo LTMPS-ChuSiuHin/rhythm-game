@@ -773,7 +773,10 @@
             <div id="tab-view-pianist" class="tab-view-container">
                 <div class="screen-header" style="margin-bottom: 2px;">
                     <h1 class="pianist-title">藍循演奏家(測試版)</h1>
-                    <p class="subtitle" style="margin-bottom: 2px;">模擬鋼琴演奏，感受演奏樂曲的樂趣。</p>
+                    <p class="subtitle" style="margin-bottom: 4px;">模擬鋼琴演奏，感受演奏樂曲的樂趣。</p>
+                    <div class="season-banner" style="padding: 5px 22px; margin-bottom: 0;">
+                        <span class="season-text">校慶賽季2：12月11日至1月3日（遊玩校慶主題曲並登入計分）</span>
+                    </div>
                 </div>
 
                 <div class="main-content-area" style="justify-content: space-evenly;">
@@ -801,9 +804,10 @@
 
                 <div class="screen-footer">
                     <div class="btn-group">
-                        <button class="btn btn-secondary" onclick="openLeaderboardMenuForPianist()">🏆 演奏家名人堂</button>
+                        <button class="btn btn-secondary" onclick="openLeaderboardMenuForPianist()">名人堂</button>
+                        <button class="btn btn-secondary btn-gold" onclick="openCompetitionRanking()">🏆 賽季龍虎榜</button>
                         <button class="btn btn-start btn-pianist-start" onclick="startPianistGame()">▶ 開始演奏</button>
-                        <button class="btn btn-secondary btn-gold" onclick="openPianistSettings()">⚙️ 演奏設定</button>
+                        <button class="btn btn-secondary" onclick="openPianistSettings()">⚙️ 演奏設定</button>
                     </div>
                 </div>
             </div>
@@ -904,12 +908,13 @@
         <div id="competition-screen" class="screen">
             <div class="screen-header">
                 <h1 style="color:var(--comp-gold); text-shadow: 0 0 30px var(--comp-gold);">賽季龍虎榜</h1>
-                <p class="subtitle">每級首五名可獲 AE 分 100分 (僅計算截至 2026年11月1日 23:59 之成績)</p>
+                <p class="subtitle" id="comp-subtitle">每級首五名可獲 AE 分 100分</p>
             </div>
             <div class="scroll-content">
                 <div class="leaderboard-section active" style="max-width: 800px; width: 100%;">
                     <div class="lb-category-container" style="margin-bottom: 15px;">
-                        <button class="cat-btn active" id="comp-tab-1">(藍循三十周年校慶) 賽季1：2026年10月21日至11月1日 (已結束)</button>
+                        <button class="cat-btn active" id="comp-tab-2" onclick="switchCompetitionSeason('season2')">校慶賽季2：12月11日至1月3日 (演奏家)</button>
+                        <button class="cat-btn" id="comp-tab-1" onclick="switchCompetitionSeason('season1')">賽季1：10月21日至11月1日 (已結束)</button>
                     </div>
                     <div class="comp-grid" id="comp-grid-container">
                         <div style="text-align:center; padding:20px; grid-column:1/-1; color:#aaa;">讀取比賽數據中...</div>
@@ -997,6 +1002,30 @@
                 tsMs = docData.timestamp.getTime();
             }
             return tsMs <= SEASON1_CUTOFF_MS;
+        }
+
+        // ============================================================================
+        // ⏱️ 【校慶賽季2 計分時間區間：2026年12月11日 00:00 至 2027年1月3日 23:59 (香港時間 UTC+8)】
+        // ============================================================================
+        const SEASON2_START_MS = new Date('2026-12-11T00:00:00.000+08:00').getTime();
+        const SEASON2_END_MS   = new Date('2027-01-03T23:59:59.999+08:00').getTime();
+
+        function isNowInSeason2() {
+            const now = Date.now();
+            return now >= SEASON2_START_MS && now <= SEASON2_END_MS;
+        }
+
+        function isWithinSeason2Doc(docData) {
+            if (!docData || !docData.timestamp) return false;
+            let tsMs = 0;
+            if (typeof docData.timestamp.toMillis === 'function') {
+                tsMs = docData.timestamp.toMillis();
+            } else if (docData.timestamp.seconds !== undefined) {
+                tsMs = docData.timestamp.seconds * 1000;
+            } else if (docData.timestamp instanceof Date) {
+                tsMs = docData.timestamp.getTime();
+            }
+            return tsMs >= SEASON2_START_MS && tsMs <= SEASON2_END_MS;
         }
 
         // ============================================================================
@@ -1427,7 +1456,7 @@
         let activeMainTab = 'rhythm';
         let activeGameType = 'rhythm';
         let selectedPianistSongIdx = 0;
-        let isPianistUnlocked = false;
+        let isPianistUnlocked = true;
 
         // 選曲畫面試聽功能控制變數
         let isPreviewMuted = false;
@@ -1448,7 +1477,7 @@
                             }).then(res => res.json()).then(data => {
                                 isGoogleLoggedIn = true;
                                 googleUserInfo = data;
-                                alert("Google 登入成功！歡迎，" + data.name);
+                                alert("Google 登入成功！歡迎，" + data.name + "\n請再次點擊「▶ 開始演奏」開始計分挑戰！");
                             }).catch(err => {
                                 console.error("Error fetching user info:", err);
                             });
@@ -1556,15 +1585,6 @@
 
         // 切換主頁面分頁（進入「藍循演奏家(測試版)」需驗證密碼 music124，通過後自動開始試聽）
         function switchMainTab(tabName) {
-            if (tabName === 'pianist' && !isPianistUnlocked) {
-                const pwd = prompt("請輸入「藍循演奏家(測試版)」測試密碼：");
-                if (pwd === "music124") {
-                    isPianistUnlocked = true;
-                } else {
-                    if (pwd !== null) alert("密碼錯誤！無法進入「藍循演奏家(測試版)」。");
-                    return;
-                }
-            }
             activeMainTab = tabName;
             document.getElementById('tab-btn-rhythm').classList.toggle('active', tabName === 'rhythm');
             document.getElementById('tab-btn-pianist').classList.toggle('active', tabName === 'pianist');
@@ -1941,7 +1961,16 @@
                 let finalBpm = isPianist ? pianistSession.song.bpm : config.bpm;
                 let payload = { name: name, score: finalScore, difficulty: finalDiff, bpm: finalBpm, type: type, mode: finalMode, timestamp: firebase.firestore.FieldValue.serverTimestamp() };
                 if (type === 'student') { payload.grade = grade; payload.class = cls; payload.classId = classId; }
-                if (!isPianist && config.mode === 'anniversary' && googleUserInfo) payload.lastName = googleUserInfo.family_name || googleUserInfo.name;
+                if (isPianist) {
+                    payload.songId = pianistSession.song.id;
+                    if (pianistSession.isSeason2Run && type === 'student' && isGoogleLoggedIn && googleUserInfo) {
+                        payload.season = 'season2';
+                        payload.lastName = googleUserInfo.family_name || googleUserInfo.name;
+                        payload.googleEmail = googleUserInfo.email || '';
+                    }
+                } else if (config.mode === 'anniversary' && googleUserInfo) {
+                    payload.lastName = googleUserInfo.family_name || googleUserInfo.name;
+                }
                 await db.collection('leaderboard').add(payload);
                 lbCache = {};
                 document.getElementById('upload-ui').style.display = 'none';
@@ -1993,25 +2022,59 @@
             });
         }
 
+        let currentCompSeason = 'season2';
+
         function openCompetitionRanking() {
             stopSongPreview();
             document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
             document.getElementById('competition-screen').classList.add('active');
-            fetchSeasonLeaderboard();
+            switchCompetitionSeason('season2');
         }
 
-        async function fetchSeasonLeaderboard() {
+        function switchCompetitionSeason(seasonId) {
+            currentCompSeason = seasonId;
+            const tab1 = document.getElementById('comp-tab-1');
+            const tab2 = document.getElementById('comp-tab-2');
+            const sub = document.getElementById('comp-subtitle');
+
+            if (tab1) tab1.classList.toggle('active', seasonId === 'season1');
+            if (tab2) tab2.classList.toggle('active', seasonId === 'season2');
+
+            if (sub) {
+                if (seasonId === 'season2') {
+                    sub.innerText = '每級首五名可獲獎勵 (計算 2026年12月11日 至 2027年1月3日 演奏家校慶曲目登入成績)';
+                } else {
+                    sub.innerText = '每級首五名可獲 AE 分 100分 (僅計算截至 2026年11月1日 23:59 之成績)';
+                }
+            }
+            fetchSeasonLeaderboard(seasonId);
+        }
+
+        async function fetchSeasonLeaderboard(seasonId = 'season2') {
             const container = document.getElementById('comp-grid-container');
-            container.innerHTML = '<div style="text-align:center; padding:20px; grid-column:1/-1; color:#aaa;">讀取賽季1最終結算數據中...</div>';
+            container.innerHTML = '<div style="text-align:center; padding:20px; grid-column:1/-1; color:#aaa;">讀取比賽數據中...</div>';
             if (!db) { container.innerHTML = '<div style="text-align:center; color:#f87171;">資料庫未連接</div>'; return; }
             try {
-                const querySnapshot = await db.collection('leaderboard').where('mode', '==', 'season1').get();
+                let querySnapshot;
+                if (seasonId === 'season2') {
+                    querySnapshot = await db.collection('leaderboard').where('season', '==', 'season2').get();
+                } else {
+                    querySnapshot = await db.collection('leaderboard').where('mode', '==', 'season1').get();
+                }
+
                 let gradesData = {1:[], 2:[], 3:[], 4:[], 5:[], 6:[]};
                 const uniqueData = new Map();
                 querySnapshot.forEach(doc => {
                     const d = doc.data();
                     if (d.type !== 'student') return;
-                    if (!isBeforeSeason1Cutoff(d)) return;
+
+                    // 依對應賽季的起訖時間嚴格過濾成績
+                    if (seasonId === 'season1' && !isBeforeSeason1Cutoff(d)) return;
+                    if (seasonId === 'season2') {
+                        if (!isWithinSeason2Doc(d)) return;
+                        if (d.songId && d.songId !== 'song_30') return;
+                    }
+
                     const key = d.classId + '_' + d.name;
                     if (!uniqueData.has(key) || d.score > uniqueData.get(key).score) uniqueData.set(key, d);
                 });
@@ -2021,7 +2084,10 @@
                 });
                 for (let g = 1; g <= 6; g++) gradesData[g].sort((a, b) => b.score - a.score);
                 renderCompGrid(container, gradesData);
-            } catch(e) { container.innerHTML = '<div style="text-align:center; color:#f87171;">讀取失敗，請重試。</div>'; }
+            } catch(e) {
+                console.error("Season LB Error:", e);
+                container.innerHTML = '<div style="text-align:center; color:#f87171;">讀取失敗，請重試。</div>';
+            }
         }
 
         function renderCompGrid(container, allGradesData) {
@@ -2562,12 +2628,22 @@
                 if (config.players === 2) container.appendChild(createResultCard(2, session.p2));
             }
             const uploadUI = document.getElementById('upload-ui'); const submitBtn = document.getElementById('btn-submit');
+            const guestRoleBtn = document.getElementById('role-guest');
+            const uploadHint = document.querySelector('#upload-ui .input-instruction');
             if (activeGameType === 'pianist' || config.players === 1) {
                 document.getElementById('leaderboard-display-result').classList.add('active');
                 uploadUI.style.display = 'block'; document.getElementById('upload-success-msg').style.display = 'none';
                 submitBtn.disabled = false; submitBtn.innerText = "確認上傳";
                 document.getElementById('up-sid').value = ''; document.getElementById('up-guest-name').value = '';
                 setUploadRole('student');
+
+                const isS2Run = (activeGameType === 'pianist' && pianistSession.isSeason2Run);
+                if (guestRoleBtn) guestRoleBtn.style.display = isS2Run ? 'none' : '';
+                if (uploadHint) {
+                    uploadHint.innerText = isS2Run
+                        ? "🏆 校慶賽季2計分：請選擇年級、班別並輸入學號上傳成績"
+                        : "請選擇年級及班別";
+                }
             } else {
                 document.getElementById('leaderboard-display-result').classList.remove('active');
             }
@@ -2727,20 +2803,23 @@
         }
 
         async function startPianistGame() {
-            if (!isPianistUnlocked) {
-                const pwd = prompt("請輸入「藍循演奏家(測試版)」測試密碼：");
-                if (pwd === "music124") {
-                    isPianistUnlocked = true;
+            const selectedSong = PIANIST_SONGS[selectedPianistSongIdx] || PIANIST_SONGS[0];
+            const isSeason2Song = (selectedSong.id === 'song_30' && isNowInSeason2());
+
+            // 賽季2期間遊玩校慶歌曲，必須先完成 Google OAuth 登入
+            if (isSeason2Song && !isGoogleLoggedIn) {
+                if (tokenClient) {
+                    tokenClient.requestAccessToken();
                 } else {
-                    if (pwd !== null) alert("密碼錯誤！");
-                    return;
+                    alert("Google 登入服務未載入，請刷新頁面重試。");
                 }
+                return;
             }
+
             stopSongPreview();
             activeGameType = 'pianist';
             if (document.activeElement) document.activeElement.blur();
             AudioEngine.init(); VFX.init();
-            const selectedSong = PIANIST_SONGS[selectedPianistSongIdx] || PIANIST_SONGS[0];
             const flightTime = parseFloat(document.getElementById('pianist-speed-select').value) || 2.0;
             const keySound = document.getElementById('pianist-keysound-select').value === 'on';
             const pBgm = document.getElementById('bgmPlayer');
@@ -2759,7 +2838,8 @@
                 charmingStreak: 0, maxCharmingStreak: 0,
                 stats: { charming: 0, great: 0, good: 0, poor: 0, miss: 0 },
                 laneFlash: [0, 0, 0, 0, 0, 0], ripples: [],
-                lastNoteTargetTime: lastNoteTime, ending: false, fadeInterval: null
+                lastNoteTargetTime: lastNoteTime, ending: false, fadeInterval: null,
+                isSeason2Run: (isSeason2Song && isGoogleLoggedIn)
             };
 
             document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
