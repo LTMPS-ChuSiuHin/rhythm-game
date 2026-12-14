@@ -646,7 +646,7 @@
 </head>
 
 <body>
-    <audio id="bgm-season1" src="https://ltmps-chusiuhin.github.io/rhythm-game/30.mp3" preload="auto" style="display:none;"></audio>
+    <audio id="bgm-season1" src="https://-chusiuhin.github.io/rhythm-game/30.mp3" preload="auto" style="display:none;"></audio>
     <audio id="bgmPlayer" preload="auto" style="display:none;"></audio>
     <!-- 選曲畫面專用循環試聽播放器 -->
     <audio id="previewPlayer" preload="auto" loop style="display:none;"></audio>
@@ -1050,7 +1050,7 @@
         // ============================================================================
         function getPersistentCache(key, maxAgeMs) {
             try {
-                const raw = localStorage.getItem('LTMPS_RANK_' + key);
+                const raw = localStorage.getItem('_RANK_' + key);
                 if (!raw) return null;
                 const parsed = JSON.parse(raw);
                 if (maxAgeMs === Infinity || (Date.now() - parsed.t < maxAgeMs)) {
@@ -1062,13 +1062,13 @@
 
         function setPersistentCache(key, data) {
             try {
-                localStorage.setItem('LTMPS_RANK_' + key, JSON.stringify({ t: Date.now(), d: data }));
+                localStorage.setItem('_RANK_' + key, JSON.stringify({ t: Date.now(), d: data }));
             } catch (e) {}
         }
 
         function removePersistentCache(key) {
             try {
-                localStorage.removeItem('LTMPS_RANK_' + key);
+                localStorage.removeItem('_RANK_' + key);
             } catch (e) {}
         }
 
@@ -1250,13 +1250,13 @@
         function saveUserAudioOffset() {
             try {
                 const val = document.getElementById('pianist-offset-select').value;
-                localStorage.setItem('ltmps_audio_offset', val);
+                localStorage.setItem('_audio_offset', val);
             } catch (e) {}
         }
 
         function loadUserAudioOffset() {
             try {
-                const saved = localStorage.getItem('ltmps_audio_offset');
+                const saved = localStorage.getItem('_audio_offset');
                 const sel = document.getElementById('pianist-offset-select');
                 if (saved !== null && sel) sel.value = saved;
             } catch (e) {}
@@ -1301,7 +1301,7 @@
                 accent: '#fbbf24',
                 accentDark: '#d97706',
                 glow: 'rgba(251, 191, 36, 0.42)',
-                audioSrc: 'https://ltmps-chusiuhin.github.io/rhythm-game/30.mp3',
+                audioSrc: 'https://-chusiuhin.github.io/rhythm-game/30.mp3',
                 bpm: 75,
                 startDelay: 1.0,
                 chartOffset: 1.42,
@@ -1357,7 +1357,7 @@
                 accent: '#22d3ee',
                 accentDark: '#0284c7',
                 glow: 'rgba(34, 211, 238, 0.42)',
-                audioSrc: 'https://ltmps-chusiuhin.github.io/rhythm-game/dance.mp3',
+                audioSrc: 'https://-chusiuhin.github.io/rhythm-game/dance.mp3',
                 bpm: 68.7,
                 startDelay: 1.0,
                 chartOffset: 4.50,
@@ -1413,7 +1413,7 @@
                 accent: '#c084fc',
                 accentDark: '#7e22ce',
                 glow: 'rgba(192, 132, 252, 0.42)',
-                audioSrc: 'https://ltmps-chusiuhin.github.io/rhythm-game/school_anthem.mp3',
+                audioSrc: 'https://-chusiuhin.github.io/rhythm-game/school_anthem.mp3',
                 bpm: 90,
                 startDelay: 2.0,
                 chartOffset: 0.2,
@@ -1487,7 +1487,7 @@
         const SEASON1_MAP = "10 10000010 10000010 10000010 10000010 10000010 10000010 10010010 10000010 10000010 10000011 10101011 00000010 10110011 10010010 10010010      10000000 00000010 10000010 10000011 10101011 00000010 10000010 10000010 10101011 00000010 10000010 10000011 10101011 00000010 10110011 10010010 10101011      00000011 10101011 00000011 10101011 00000011 10101011 00000011 10010010 10000000 00101010 10010011 10101010 00100000 00101010 10010010 10101010 10110000      00101010 10010011 10101010 10010010 10000010 10110010 10010010 10000000 00000000";
         const SEASON1_LYRICS = "藍天碧海春風化雨暖我心無盡 旅途 伴快樂一世間耶穌恩典早已充滿我心裏勤學求道效主愛人樂與學在藍循我在長廊裏禱告你在球場上散步帶着疑問與苦惱也會為我引路我結伴同行邁向天際遇星河書海內奮鬥得到知識再破巨浪你我在藍循實—踐那美夢全然綻放用新世界的光去共創".replace(/\s+/g, '');
 
-        const firebaseConfig = { apiKey: "AIzaSyD4rb1PhX9TCxj8VORCnZW8Ik6HPDZk8NE", authDomain: "ltmps-rhythm-game.firebaseapp.com", projectId: "ltmps-rhythm-game", storageBucket: "ltmps-rhythm-game.firebasestorage.app", messagingSenderId: "1035907577062", appId: "1:1035907577062:web:0c7e1625fa4c22a9aff727" };
+        const firebaseConfig = { apiKey: "AIzaSyD4rb1PhX9TCxj8VORCnZW8Ik6HPDZk8NE", authDomain: "-rhythm-game.firebaseapp.com", projectId: "-rhythm-game", storageBucket: "-rhythm-game.firebasestorage.app", messagingSenderId: "1035907577062", appId: "1:1035907577062:web:0c7e1625fa4c22a9aff727" };
         let db;
         let isLBLocked = false;
         let lockDocRef = null;
@@ -1820,7 +1820,7 @@
         function toggleLeaderboardLock() {
             let actionStr = isLBLocked ? "解鎖" : "上鎖";
             let pwd = prompt(`請輸入密碼以進行「${actionStr}」：`);
-            if (pwd === "Ltmps") setLockState(!isLBLocked);
+            if (pwd === "") setLockState(!isLBLocked);
             else if (pwd !== null && pwd !== "") alert("密碼錯誤！");
         }
 
@@ -2348,7 +2348,7 @@
         async function rebuildModeRankingWithPassword() {
             if (!db) { alert("資料庫未連接！"); return; }
             const pwd = prompt(`請輸入管理員密碼以重建「${getModeName(currentLB.mode)}」名人堂榜單：`);
-            if (pwd !== "Ltmps") {
+            if (pwd !== "Ltmps124578") {
                 if (pwd !== null && pwd !== "") alert("密碼錯誤！");
                 return;
             }
@@ -2402,7 +2402,7 @@
             const seasonId = currentCompSeason;
             const seasonLabel = (seasonId === 'season2') ? '校慶賽季2' : '賽季1';
             const pwd = prompt(`請輸入管理員密碼以重建「${seasonLabel}」龍虎榜（每級頭 5 名）：`);
-            if (pwd !== "Ltmps") {
+            if (pwd !== "Ltmps124578") {
                 if (pwd !== null && pwd !== "") alert("密碼錯誤！");
                 return;
             }
