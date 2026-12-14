@@ -626,13 +626,6 @@
         }
         .choice-title { font-size: 28px; font-weight: 900; margin-bottom: 10px; color: var(--p1-color); }
         .choice-desc { color: #ddd; margin-bottom: 25px; font-size: 15px; line-height: 1.5; }
-        .footer-actions-row { display: flex; gap: 12px; justify-content: center; align-items: center; flex-wrap: wrap; }
-        .btn-admin-rebuild {
-            width: auto; padding: 12px 18px; font-size: 13px;
-            background: rgba(251, 191, 36, 0.08); border: 1px solid rgba(251, 191, 36, 0.35);
-            color: var(--comp-gold); border-radius: 12px;
-        }
-        .btn-admin-rebuild:hover { background: rgba(251, 191, 36, 0.2); color: #fff; border-color: var(--comp-gold); }
 
         @media (max-height: 620px) {
             .carousel-stage { height: 250px; }
@@ -646,7 +639,7 @@
 </head>
 
 <body>
-    <audio id="bgm-season1" src="https://-chusiuhin.github.io/rhythm-game/30.mp3" preload="auto" style="display:none;"></audio>
+    <audio id="bgm-season1" src="https://ltmps-chusiuhin.github.io/rhythm-game/30.mp3" preload="auto" style="display:none;"></audio>
     <audio id="bgmPlayer" preload="auto" style="display:none;"></audio>
     <!-- 選曲畫面專用循環試聽播放器 -->
     <audio id="previewPlayer" preload="auto" loop style="display:none;"></audio>
@@ -908,12 +901,7 @@
                     </div>
                 </div>
             </div>
-            <div class="screen-footer">
-                <div class="footer-actions-row">
-                    <button class="btn btn-secondary" style="width:auto; flex:none; padding: 12px 30px;" onclick="showMenu()">返回主選單</button>
-                    <button class="btn btn-admin-rebuild" onclick="rebuildModeRankingWithPassword()">🔧 重建此模式榜單</button>
-                </div>
-            </div>
+            <div class="screen-footer"><button class="btn btn-secondary" style="width:auto; padding: 12px 30px;" onclick="showMenu()">返回主選單</button></div>
         </div>
 
         <!-- 賽季龍虎榜頁面 -->
@@ -933,12 +921,7 @@
                     </div>
                 </div>
             </div>
-            <div class="screen-footer">
-                <div class="footer-actions-row">
-                    <button class="btn btn-secondary" style="width:auto; flex:none; padding: 12px 30px;" onclick="showMenu()">返回主選單</button>
-                    <button class="btn btn-admin-rebuild" onclick="rebuildSeasonRankingWithPassword()">🔧 重建此賽季榜單</button>
-                </div>
-            </div>
+            <div class="screen-footer"><button class="btn btn-secondary" style="width:auto; padding: 12px 30px;" onclick="showMenu()">返回主選單</button></div>
         </div>
 
         <!-- 結算頁面 -->
@@ -1000,7 +983,7 @@
             </div>
         </div>
     </div>
-    
+
     <script>
         // ============================================================================
         // ⏱️ 【賽季1 成績截止時間設定：2026年11月1日 23:59:59.999 (香港時間 UTC+8)】
@@ -1024,7 +1007,7 @@
         // ============================================================================
         // ⏱️ 【校慶賽季2 計分時間區間：2026年12月11日 00:00 至 2027年1月3日 23:59 (香港時間 UTC+8)】
         // ============================================================================
-        const SEASON2_START_MS = new Date('2026-12-11T00:00:00.000+08:00').getTime();
+        const SEASON2_START_MS = new Date('2026-12-10T00:00:00.000+08:00').getTime();
         const SEASON2_END_MS   = new Date('2027-01-03T23:59:59.999+08:00').getTime();
 
         function isNowInSeason2() {
@@ -1043,33 +1026,6 @@
                 tsMs = docData.timestamp.getTime();
             }
             return tsMs >= SEASON2_START_MS && tsMs <= SEASON2_END_MS;
-        }
-
-        // ============================================================================
-        // 💾 【本機持久化快取工具 (localStorage) — 大幅減少重整與分頁切換之讀取消耗】
-        // ============================================================================
-        function getPersistentCache(key, maxAgeMs) {
-            try {
-                const raw = localStorage.getItem('_RANK_' + key);
-                if (!raw) return null;
-                const parsed = JSON.parse(raw);
-                if (maxAgeMs === Infinity || (Date.now() - parsed.t < maxAgeMs)) {
-                    return parsed.d;
-                }
-            } catch (e) {}
-            return null;
-        }
-
-        function setPersistentCache(key, data) {
-            try {
-                localStorage.setItem('_RANK_' + key, JSON.stringify({ t: Date.now(), d: data }));
-            } catch (e) {}
-        }
-
-        function removePersistentCache(key) {
-            try {
-                localStorage.removeItem('_RANK_' + key);
-            } catch (e) {}
         }
 
         // ============================================================================
@@ -1114,11 +1070,13 @@
 
                         this.audioEl.play().then(() => {
                             this.startedPlaying = true;
+                            // 防呆：若 iPad 尚未完成 currentTime = 0 的非同步歸零，強制以 0 起算，防止跳到舊秒數
                             const raw = this.audioEl.currentTime;
                             this.lastRawAudioTime = (raw > 2.0) ? 0 : raw;
                             this.lastAudioPerf = performance.now();
                         }).catch(e => {
                             console.log("Audio play fallback clock:", e);
+                            // 即使被 iPad 阻擋自動播放，仍以純時鐘穩定推進，絕不暴衝
                             this.startedPlaying = true;
                             this.lastRawAudioTime = 0;
                             this.lastAudioPerf = performance.now();
@@ -1132,6 +1090,7 @@
                 // 階段 2：音樂正式播放階段
                 if (this.audioEl && !this.audioEl.paused && !this.audioEl.ended) {
                     const raw = this.audioEl.currentTime;
+                    // 🛡️ 關鍵防呆：過濾 iPad 非同步 Seek 產生的異常秒數暴衝 (單幀跳躍超過 1.5 秒視為異常殘留值)
                     if (raw >= 0 && (raw - this.lastRawAudioTime) < 1.5) {
                         if (raw !== this.lastRawAudioTime) {
                             this.lastRawAudioTime = raw;
@@ -1250,13 +1209,13 @@
         function saveUserAudioOffset() {
             try {
                 const val = document.getElementById('pianist-offset-select').value;
-                localStorage.setItem('_audio_offset', val);
+                localStorage.setItem('ltmps_audio_offset', val);
             } catch (e) {}
         }
 
         function loadUserAudioOffset() {
             try {
-                const saved = localStorage.getItem('_audio_offset');
+                const saved = localStorage.getItem('ltmps_audio_offset');
                 const sel = document.getElementById('pianist-offset-select');
                 if (saved !== null && sel) sel.value = saved;
             } catch (e) {}
@@ -1301,7 +1260,7 @@
                 accent: '#fbbf24',
                 accentDark: '#d97706',
                 glow: 'rgba(251, 191, 36, 0.42)',
-                audioSrc: 'https://-chusiuhin.github.io/rhythm-game/30.mp3',
+                audioSrc: 'https://ltmps-chusiuhin.github.io/rhythm-game/30.mp3',
                 bpm: 75,
                 startDelay: 1.0,
                 chartOffset: 1.42,
@@ -1357,7 +1316,7 @@
                 accent: '#22d3ee',
                 accentDark: '#0284c7',
                 glow: 'rgba(34, 211, 238, 0.42)',
-                audioSrc: 'https://-chusiuhin.github.io/rhythm-game/dance.mp3',
+                audioSrc: 'https://ltmps-chusiuhin.github.io/rhythm-game/dance.mp3',
                 bpm: 68.7,
                 startDelay: 1.0,
                 chartOffset: 4.50,
@@ -1413,7 +1372,7 @@
                 accent: '#c084fc',
                 accentDark: '#7e22ce',
                 glow: 'rgba(192, 132, 252, 0.42)',
-                audioSrc: 'https://-chusiuhin.github.io/rhythm-game/school_anthem.mp3',
+                audioSrc: 'https://ltmps-chusiuhin.github.io/rhythm-game/school_anthem.mp3',
                 bpm: 90,
                 startDelay: 2.0,
                 chartOffset: 0.2,
@@ -1487,7 +1446,7 @@
         const SEASON1_MAP = "10 10000010 10000010 10000010 10000010 10000010 10000010 10010010 10000010 10000010 10000011 10101011 00000010 10110011 10010010 10010010      10000000 00000010 10000010 10000011 10101011 00000010 10000010 10000010 10101011 00000010 10000010 10000011 10101011 00000010 10110011 10010010 10101011      00000011 10101011 00000011 10101011 00000011 10101011 00000011 10010010 10000000 00101010 10010011 10101010 00100000 00101010 10010010 10101010 10110000      00101010 10010011 10101010 10010010 10000010 10110010 10010010 10000000 00000000";
         const SEASON1_LYRICS = "藍天碧海春風化雨暖我心無盡 旅途 伴快樂一世間耶穌恩典早已充滿我心裏勤學求道效主愛人樂與學在藍循我在長廊裏禱告你在球場上散步帶着疑問與苦惱也會為我引路我結伴同行邁向天際遇星河書海內奮鬥得到知識再破巨浪你我在藍循實—踐那美夢全然綻放用新世界的光去共創".replace(/\s+/g, '');
 
-        const firebaseConfig = { apiKey: "AIzaSyD4rb1PhX9TCxj8VORCnZW8Ik6HPDZk8NE", authDomain: "-rhythm-game.firebaseapp.com", projectId: "-rhythm-game", storageBucket: "-rhythm-game.firebasestorage.app", messagingSenderId: "1035907577062", appId: "1:1035907577062:web:0c7e1625fa4c22a9aff727" };
+        const firebaseConfig = { apiKey: "AIzaSyD4rb1PhX9TCxj8VORCnZW8Ik6HPDZk8NE", authDomain: "ltmps-rhythm-game.firebaseapp.com", projectId: "ltmps-rhythm-game", storageBucket: "ltmps-rhythm-game.firebasestorage.app", messagingSenderId: "1035907577062", appId: "1:1035907577062:web:0c7e1625fa4c22a9aff727" };
         let db;
         let isLBLocked = false;
         let lockDocRef = null;
@@ -1503,8 +1462,11 @@
         let isPreviewMuted = false;
         let previewFadeInterval = null;
 
-        function ensureGoogleTokenClient() {
-            if (!tokenClient && window.google && google.accounts && google.accounts.oauth2) {
+        window.onload = function () {
+            loadUserAudioOffset();
+            initPianistCarousel();
+            updatePianistSettingsSummary();
+            if (window.google) {
                 tokenClient = google.accounts.oauth2.initTokenClient({
                     client_id: '573911894747-0c28hfr0bmkjnn8pkm2msg6sjal1thqe.apps.googleusercontent.com',
                     scope: 'email profile',
@@ -1523,14 +1485,6 @@
                     }
                 });
             }
-            return tokenClient;
-        }
-
-        window.onload = function () {
-            loadUserAudioOffset();
-            initPianistCarousel();
-            updatePianistSettingsSummary();
-            ensureGoogleTokenClient();
         };
 
         // ============================================================================
@@ -1629,6 +1583,7 @@
             });
         }
 
+        // 切換主頁面分頁（進入「藍循演奏家(測試版)」需驗證密碼 music124，通過後自動開始試聽）
         function switchMainTab(tabName) {
             activeMainTab = tabName;
             document.getElementById('tab-btn-rhythm').classList.toggle('active', tabName === 'rhythm');
@@ -1698,6 +1653,7 @@
                 dots.appendChild(dot);
             });
 
+            // 支援觸控左右滑動選曲 (Swipe)
             const stage = document.getElementById('pianist-carousel-stage');
             let touchStartX = 0;
             if (stage) {
@@ -1787,51 +1743,35 @@
             switchLBMode('pianist');
         }
 
-        // ============================================================================
-        // 🔥 【Firebase 初始化：改為單次快取讀取，徹底移除開頁 onSnapshot 監聽】
-        // ============================================================================
-        async function loadLockStateCached() {
-            const cached = getPersistentCache('LOCK_STATE', 15 * 60 * 1000);
-            if (cached !== null) {
-                isLBLocked = cached.locked === true;
-                updateLockUI();
-                return;
-            }
-            if (!lockDocRef) return;
-            try {
-                const doc = await lockDocRef.get();
-                isLBLocked = doc.exists ? (doc.data().locked === true) : false;
-                setPersistentCache('LOCK_STATE', { locked: isLBLocked });
-                updateLockUI();
-            } catch (e) {
-                console.warn("Lock state read skipped:", e);
-            }
-        }
-
         try {
             if (firebaseConfig.apiKey !== "您的_API_KEY") {
                 firebase.initializeApp(firebaseConfig);
                 db = firebase.firestore();
                 lockDocRef = db.collection('config').doc('leaderboard_settings');
-                loadLockStateCached();
+                lockDocRef.onSnapshot((doc) => {
+                    isLBLocked = doc.exists ? (doc.data().locked === true) : false;
+                    updateLockUI();
+                });
             }
         } catch(e) { console.error("Firebase Init Error:", e); }
 
         function toggleLeaderboardLock() {
             let actionStr = isLBLocked ? "解鎖" : "上鎖";
             let pwd = prompt(`請輸入密碼以進行「${actionStr}」：`);
-            if (pwd === "") setLockState(!isLBLocked);
+            if (pwd === "Ltmps") setLockState(!isLBLocked);
             else if (pwd !== null && pwd !== "") alert("密碼錯誤！");
         }
 
         function setLockState(locked) {
-            isLBLocked = locked;
-            setPersistentCache('LOCK_STATE', { locked: locked });
-            updateLockUI();
             if (lockDocRef) {
                 lockDocRef.set({ locked: locked }, { merge: true }).catch(err => {
                     console.error("無法更新雲端狀態", err);
+                    isLBLocked = locked;
+                    updateLockUI();
                 });
+            } else {
+                isLBLocked = locked;
+                updateLockUI();
             }
         }
 
@@ -1847,10 +1787,8 @@
 
         let currentLB = { mode: 'fixed', category: 'class', filterGrade: '1', filterClass: 'A' };
         let uploadRole = 'student';
-        const MODE_CACHE_TTL_MS = 10 * 60 * 1000;      // 一般模式與賽季2本機快取 10 分鐘
-        const ENDED_CACHE_TTL_MS = 30 * 24 * 60 * 60 * 1000; // 已結束賽季1本機快取 30 天
-        const RANK_MAX_MODE = 20;   // 名人堂每分類儲存頭 20 名
-        const RANK_MAX_SEASON = 5;  // 賽季龍虎榜每級只儲存頭 5 名
+        const CACHE_DURATION = 60 * 60 * 1000;
+        let lbCache = {};
 
         const DESCRIPTIONS = {
             players: {
@@ -1993,128 +1931,6 @@
         function getDiffText(d) { const map = { 'easy': '簡單', 'normal': '普通', 'hard': '困難', 'master': '達人' }; return map[d] || d; }
         function getSpeedText(s) { if (s === 70) return "慢板"; if (s === 95) return "中板"; if (s === 120) return "快板"; return s; }
 
-        // ============================================================================
-        // 🏆 【新架構核心：獨立排名集合 rankings (只存會顯示的頭 N 名，每次查詢僅 1 次讀取)】
-        //   - 名人堂各模式：rankings/mode_<mode>  ({ classes, grades, school, world })
-        //   - 賽季龍虎榜  ：rankings/comp_<season> ({ grades: { "1": [...top5], ... "6": [...top5] } })
-        //   - 所有原始成績仍完整上載至舊有 leaderboard 集合留底
-        // ============================================================================
-        function getEntryUniqueKey(d) {
-            return d.type === 'student' ? (`stu_${d.classId}_${d.name}`) : (`gst_${d.name}`);
-        }
-
-        // 檢查新成績能否上榜（含同人最高分去重），僅在有異動時回傳 changed: true
-        function upsertTopList(currentList, newEntry, maxLen) {
-            const list = Array.isArray(currentList) ? currentList.slice() : [];
-            const newKey = getEntryUniqueKey(newEntry);
-            const existIdx = list.findIndex(item => getEntryUniqueKey(item) === newKey);
-
-            if (existIdx !== -1) {
-                if ((list[existIdx].score || 0) >= newEntry.score) {
-                    return { list: list, changed: false };
-                }
-                list[existIdx] = newEntry;
-                list.sort((a, b) => (b.score || 0) - (a.score || 0));
-                return { list: list.slice(0, maxLen), changed: true };
-            }
-
-            if (list.length >= maxLen && newEntry.score <= (list[list.length - 1].score || 0)) {
-                return { list: list, changed: false };
-            }
-
-            list.push(newEntry);
-            list.sort((a, b) => (b.score || 0) - (a.score || 0));
-            return { list: list.slice(0, maxLen), changed: true };
-        }
-
-        // 僅讀取該模式的 1 份排名文件，檢查新成績能否進入任何分頁榜單，能上榜才替換
-        async function updateModeRankingDoc(mode, payload) {
-            if (!db) return;
-            const docRef = db.collection('rankings').doc('mode_' + mode);
-            const slimEntry = {
-                name: payload.name,
-                score: payload.score,
-                difficulty: payload.difficulty,
-                bpm: payload.bpm,
-                type: payload.type,
-                mode: mode,
-                grade: payload.grade || '',
-                classId: payload.classId || ''
-            };
-
-            let updatedDocData = null;
-            await db.runTransaction(async (tx) => {
-                const snap = await tx.get(docRef);
-                const data = snap.exists ? snap.data() : {};
-                const classes = data.classes ? Object.assign({}, data.classes) : {};
-                const grades  = data.grades  ? Object.assign({}, data.grades)  : {};
-                let school = Array.isArray(data.school) ? data.school : [];
-                let world  = Array.isArray(data.world)  ? data.world  : [];
-
-                let anyChanged = false;
-
-                const wRes = upsertTopList(world, slimEntry, RANK_MAX_MODE);
-                if (wRes.changed) { world = wRes.list; anyChanged = true; }
-
-                if (payload.type === 'student') {
-                    const sRes = upsertTopList(school, slimEntry, RANK_MAX_MODE);
-                    if (sRes.changed) { school = sRes.list; anyChanged = true; }
-
-                    const gKey = String(payload.grade);
-                    const gRes = upsertTopList(grades[gKey], slimEntry, RANK_MAX_MODE);
-                    if (gRes.changed) { grades[gKey] = gRes.list; anyChanged = true; }
-
-                    const cKey = String(payload.classId);
-                    const cRes = upsertTopList(classes[cKey], slimEntry, RANK_MAX_MODE);
-                    if (cRes.changed) { classes[cKey] = cRes.list; anyChanged = true; }
-                }
-
-                if (anyChanged || !snap.exists) {
-                    updatedDocData = { classes: classes, grades: grades, school: school, world: world, updatedAt: Date.now() };
-                    tx.set(docRef, updatedDocData);
-                }
-            });
-
-            if (updatedDocData) {
-                setPersistentCache('MODE_' + mode, updatedDocData);
-            }
-        }
-
-        // 僅讀取該賽季的 1 份排名文件，檢查能否擠進該年級頭 5 名，能上榜才替換
-        async function updateSeasonRankingDoc(seasonId, payload) {
-            if (!db || payload.type !== 'student') return;
-            const docRef = db.collection('rankings').doc('comp_' + seasonId);
-            const slimEntry = {
-                name: payload.name,
-                score: payload.score,
-                grade: payload.grade,
-                class: payload.class,
-                classId: payload.classId,
-                type: 'student',
-                lastName: payload.lastName || ''
-            };
-
-            let updatedDocData = null;
-            await db.runTransaction(async (tx) => {
-                const snap = await tx.get(docRef);
-                const data = snap.exists ? snap.data() : {};
-                const grades = data.grades ? Object.assign({}, data.grades) : { '1':[], '2':[], '3':[], '4':[], '5':[], '6':[] };
-                const gKey = String(parseInt(payload.grade, 10));
-                if (!grades[gKey]) grades[gKey] = [];
-
-                const res = upsertTopList(grades[gKey], slimEntry, RANK_MAX_SEASON);
-                if (res.changed || !snap.exists) {
-                    grades[gKey] = res.list;
-                    updatedDocData = { grades: grades, updatedAt: Date.now() };
-                    tx.set(docRef, updatedDocData);
-                }
-            });
-
-            if (updatedDocData) {
-                setPersistentCache('COMP_' + seasonId, updatedDocData.grades);
-            }
-        }
-
         async function submitScore() {
             if (!db) { alert("請先設定 Firebase！"); return; }
             const btn = document.getElementById('btn-submit');
@@ -2155,93 +1971,46 @@
                 } else if (config.mode === 'anniversary' && googleUserInfo) {
                     payload.lastName = googleUserInfo.family_name || googleUserInfo.name;
                 }
-
-                // 1. 必做：每筆紀錄照舊完整寫入原始 leaderboard 集合留底
                 await db.collection('leaderboard').add(payload);
-
-                // 2. 更新獨立排名位置（容錯處理：即使讀取配額已滿亦不影響主紀錄上傳成功）
-                try {
-                    await updateModeRankingDoc(finalMode, payload);
-                } catch (rankErr) {
-                    console.warn("Mode ranking update skipped:", rankErr);
-                }
-
-                if (payload.season === 'season2') {
-                    try {
-                        await updateSeasonRankingDoc('season2', payload);
-                    } catch (s2Err) {
-                        console.warn("Season2 ranking update skipped:", s2Err);
-                    }
-                }
-
+                lbCache = {};
                 document.getElementById('upload-ui').style.display = 'none';
                 document.getElementById('upload-success-msg').style.display = 'block';
             } catch (e) { console.error("Upload Error:", e); alert("上傳失敗：" + e.message); btn.disabled = false; btn.innerText = "確認上傳"; }
         }
 
-        // 名人堂讀取：只向 rankings/mode_<mode> 讀取 1 份文件，切換班別/年級/全校/世界均為 0 次額外讀取
-        function extractModeCategoryList(modeDocData) {
-            if (!modeDocData) return [];
-            if (currentLB.category === 'class') {
-                const cid = currentLB.filterGrade + currentLB.filterClass;
-                return (modeDocData.classes && modeDocData.classes[cid]) ? modeDocData.classes[cid] : [];
-            } else if (currentLB.category === 'grade') {
-                const gKey = String(currentLB.filterGrade);
-                return (modeDocData.grades && modeDocData.grades[gKey]) ? modeDocData.grades[gKey] : [];
-            } else if (currentLB.category === 'school') {
-                return Array.isArray(modeDocData.school) ? modeDocData.school : [];
-            } else {
-                return Array.isArray(modeDocData.world) ? modeDocData.world : [];
-            }
-        }
-
         async function fetchLeaderboard(mode, targetId) {
             const list = document.getElementById(targetId);
             if (!db) { list.innerHTML = '<li class="lb-item" style="justify-content:center;">資料庫未連接</li>'; return; }
-
-            const cacheKey = 'MODE_' + mode;
-            const ttl = (mode === 'season1') ? ENDED_CACHE_TTL_MS : MODE_CACHE_TTL_MS;
-            const cachedDoc = getPersistentCache(cacheKey, ttl);
-            if (cachedDoc) {
-                const catList = extractModeCategoryList(cachedDoc);
-                if (catList.length === 0) list.innerHTML = '<li class="lb-item" style="justify-content:center;">暫無資料</li>';
-                else renderLBList(list, catList);
-                return;
-            }
-
+            const cacheKey = `LB_${mode}_${currentLB.category}_${currentLB.filterGrade}_${currentLB.filterClass}`;
+            const now = Date.now();
+            if (lbCache[cacheKey] && (now - lbCache[cacheKey].timestamp < CACHE_DURATION)) { renderLBList(list, lbCache[cacheKey].data); return; }
             list.innerHTML = '<li class="lb-item" style="justify-content:center;">讀取中...</li>';
+            let q = db.collection('leaderboard').where('mode', '==', mode);
             try {
-                // 只讀取 1 份文件！
-                const snap = await db.collection('rankings').doc('mode_' + mode).get();
-                if (!snap.exists) {
-                    list.innerHTML = '<li class="lb-item" style="justify-content:center; text-align:center; color:#94a3b8;">暫無資料（初次啟用請按下方「🔧 重建此模式榜單」從舊資料匯入）</li>';
-                    return;
-                }
-                const modeDocData = snap.data();
-                setPersistentCache(cacheKey, modeDocData);
-                const catList = extractModeCategoryList(modeDocData);
-                if (catList.length === 0) list.innerHTML = '<li class="lb-item" style="justify-content:center;">暫無資料</li>';
-                else renderLBList(list, catList);
-            } catch (e) {
-                console.error("Fetch Error:", e);
-                const stale = getPersistentCache(cacheKey, Infinity);
-                if (stale) {
-                    const catList = extractModeCategoryList(stale);
-                    if (catList.length === 0) list.innerHTML = '<li class="lb-item" style="justify-content:center;">暫無資料</li>';
-                    else renderLBList(list, catList);
-                } else {
-                    const msg = (e && e.code === 'resource-exhausted')
-                        ? '今日讀取額度已滿（下午 4 時重置），仍可正常遊玩及上傳分數'
-                        : '讀取失敗';
-                    list.innerHTML = `<li class="lb-item" style="justify-content:center; color:#f87171;">${msg}</li>`;
-                }
-            }
+                if (currentLB.category === 'class') { const cid = currentLB.filterGrade + currentLB.filterClass; q = q.where('classId', '==', cid).orderBy('score', 'desc'); }
+                else if (currentLB.category === 'grade') { q = q.where('grade', '==', currentLB.filterGrade).orderBy('score', 'desc'); }
+                else if (currentLB.category === 'school') { q = q.where('type', '==', 'student').orderBy('score', 'desc'); }
+                else { q = q.orderBy('score', 'desc'); }
+                const querySnapshot = await q.limit(100).get();
+                if (querySnapshot.empty) { list.innerHTML = '<li class="lb-item" style="justify-content:center;">暫無資料</li>'; return; }
+                const uniqueData = new Map();
+                querySnapshot.forEach(doc => {
+                    const d = doc.data();
+                    if (mode === 'season1' && !isBeforeSeason1Cutoff(d)) return;
+                    const key = d.type === 'student' ? (d.classId + '_' + d.name) : ('guest_' + d.name);
+                    if (!uniqueData.has(key) || d.score > uniqueData.get(key).score) uniqueData.set(key, d);
+                });
+                const sortedList = Array.from(uniqueData.values()).sort((a, b) => b.score - a.score).slice(0, 20);
+                if (sortedList.length === 0) { list.innerHTML = '<li class="lb-item" style="justify-content:center;">暫無資料</li>'; return; }
+                lbCache[cacheKey] = { timestamp: now, data: sortedList };
+                renderLBList(list, sortedList);
+            } catch (e) { console.error("Fetch Error:", e); list.innerHTML = '<li class="lb-item" style="justify-content:center; color:#f87171;">讀取失敗</li>'; }
         }
 
         function renderLBList(listElement, dataList) {
             listElement.innerHTML = ''; let rank = 1;
             dataList.forEach((data) => {
-                const safeName = String(data.name || '').replace(/</g, "&lt;").replace(/>/g, "&gt;");
+                const safeName = data.name.replace(/</g, "&lt;").replace(/>/g, "&gt;");
                 let rankColor = 'var(--rank-b)'; if (rank === 1) rankColor = 'var(--rank-s)'; if (rank === 2) rankColor = 'var(--rank-a)'; if (rank === 3) rankColor = '#fff';
                 let detailInfo = data.type === 'student' ? `${data.classId} (${data.grade}年級)` : "訪客";
                 let metaStr = `${getSpeedText(data.bpm || 95)} | ${getDiffText(data.difficulty)}`;
@@ -2281,53 +2050,55 @@
             fetchSeasonLeaderboard(seasonId);
         }
 
-        // 賽季龍虎榜讀取：只向 rankings/comp_<seasonId> 讀取 1 份文件（每級頭 5 名）
         async function fetchSeasonLeaderboard(seasonId = 'season2') {
             const container = document.getElementById('comp-grid-container');
-            if (!db) { container.innerHTML = '<div style="text-align:center; color:#f87171;">資料庫未連接</div>'; return; }
-
-            const cacheKey = 'COMP_' + seasonId;
-            const ttl = (seasonId === 'season1') ? ENDED_CACHE_TTL_MS : MODE_CACHE_TTL_MS;
-            const cachedGrades = getPersistentCache(cacheKey, ttl);
-            if (cachedGrades) {
-                renderCompGrid(container, cachedGrades);
-                return;
-            }
-
             container.innerHTML = '<div style="text-align:center; padding:20px; grid-column:1/-1; color:#aaa;">讀取比賽數據中...</div>';
+            if (!db) { container.innerHTML = '<div style="text-align:center; color:#f87171;">資料庫未連接</div>'; return; }
             try {
-                // 只讀取 1 份文件！
-                const snap = await db.collection('rankings').doc('comp_' + seasonId).get();
-                if (!snap.exists || !snap.data().grades) {
-                    container.innerHTML = '<div style="text-align:center; padding:20px; grid-column:1/-1; color:#94a3b8;">暫無排行榜資料（初次啟用請按下方「🔧 重建此賽季榜單」從舊資料匯入）</div>';
-                    return;
+                let querySnapshot;
+                if (seasonId === 'season2') {
+                    querySnapshot = await db.collection('leaderboard').where('season', '==', 'season2').get();
+                } else {
+                    querySnapshot = await db.collection('leaderboard').where('mode', '==', 'season1').get();
                 }
-                const gradesData = snap.data().grades;
-                setPersistentCache(cacheKey, gradesData);
+
+                let gradesData = {1:[], 2:[], 3:[], 4:[], 5:[], 6:[]};
+                const uniqueData = new Map();
+                querySnapshot.forEach(doc => {
+                    const d = doc.data();
+                    if (d.type !== 'student') return;
+
+                    // 依對應賽季的起訖時間嚴格過濾成績
+                    if (seasonId === 'season1' && !isBeforeSeason1Cutoff(d)) return;
+                    if (seasonId === 'season2') {
+                        if (!isWithinSeason2Doc(d)) return;
+                        if (d.songId && d.songId !== 'song_30') return;
+                    }
+
+                    const key = d.classId + '_' + d.name;
+                    if (!uniqueData.has(key) || d.score > uniqueData.get(key).score) uniqueData.set(key, d);
+                });
+                Array.from(uniqueData.values()).forEach(d => {
+                    let grade = parseInt(d.grade);
+                    if (gradesData[grade]) gradesData[grade].push(d);
+                });
+                for (let g = 1; g <= 6; g++) gradesData[g].sort((a, b) => b.score - a.score);
                 renderCompGrid(container, gradesData);
             } catch(e) {
                 console.error("Season LB Error:", e);
-                const stale = getPersistentCache(cacheKey, Infinity);
-                if (stale) {
-                    renderCompGrid(container, stale);
-                } else {
-                    const msg = (e && e.code === 'resource-exhausted')
-                        ? '今日資料庫讀取額度已滿（將於下午 4 時重置），仍可正常遊玩及上傳分數。'
-                        : '讀取失敗，請重試。';
-                    container.innerHTML = `<div style="text-align:center; color:#f87171; padding:15px; grid-column:1/-1;">${msg}</div>`;
-                }
+                container.innerHTML = '<div style="text-align:center; color:#f87171;">讀取失敗，請重試。</div>';
             }
         }
 
         function renderCompGrid(container, allGradesData) {
             let html = '';
             for (let g = 1; g <= 6; g++) {
-                let gradeList = allGradesData[g] || allGradesData[String(g)] || [];
+                let gradeList = allGradesData[g] || [];
                 let cardHtml = `<div class="comp-card"><div class="comp-grade-title">${g} 年級</div>`;
                 if (gradeList.length === 0) cardHtml += `<div style="text-align:center; color:#666; padding:10px; font-size:12px;">暫無紀錄</div>`;
                 else {
                     let rank = 1;
-                    gradeList.slice(0, RANK_MAX_SEASON).forEach(data => {
+                    gradeList.slice(0, 5).forEach(data => {
                         let badge = rank + '.'; let color = '#64748b';
                         if (rank === 1) { badge = '🥇'; color = 'var(--comp-gold)'; }
                         else if (rank === 2) { badge = '🥈'; color = '#94a3b8'; }
@@ -2340,115 +2111,6 @@
                 cardHtml += `</div>`; html += cardHtml;
             }
             container.innerHTML = html;
-        }
-
-        // ============================================================================
-        // 🔧 【管理員一次性重建工具：從舊 leaderboard 集合彙整出獨立 rankings 文件】
-        // ============================================================================
-        async function rebuildModeRankingWithPassword() {
-            if (!db) { alert("資料庫未連接！"); return; }
-            const pwd = prompt(`請輸入管理員密碼以重建「${getModeName(currentLB.mode)}」名人堂榜單：`);
-            if (pwd !== "Ltmps124578") {
-                if (pwd !== null && pwd !== "") alert("密碼錯誤！");
-                return;
-            }
-            const mode = currentLB.mode;
-            const listEl = document.getElementById('lb-list-menu');
-            listEl.innerHTML = '<li class="lb-item" style="justify-content:center; color:#facc15;">正在從舊資料庫掃描並重建此模式榜單，請稍候...</li>';
-            try {
-                const snap = await db.collection('leaderboard').where('mode', '==', mode).get();
-                const classes = {};
-                const grades = {};
-                let school = [];
-                let world = [];
-
-                snap.forEach(doc => {
-                    const d = doc.data();
-                    if (mode === 'season1' && !isBeforeSeason1Cutoff(d)) return;
-                    const entry = {
-                        name: d.name,
-                        score: Number(d.score) || 0,
-                        difficulty: d.difficulty || '',
-                        bpm: d.bpm || 95,
-                        type: d.type || 'guest',
-                        mode: mode,
-                        grade: d.grade || '',
-                        classId: d.classId || ''
-                    };
-                    world = upsertTopList(world, entry, RANK_MAX_MODE).list;
-                    if (entry.type === 'student' && entry.grade && entry.classId) {
-                        school = upsertTopList(school, entry, RANK_MAX_MODE).list;
-                        const gKey = String(entry.grade);
-                        grades[gKey] = upsertTopList(grades[gKey], entry, RANK_MAX_MODE).list;
-                        const cKey = String(entry.classId);
-                        classes[cKey] = upsertTopList(classes[cKey], entry, RANK_MAX_MODE).list;
-                    }
-                });
-
-                const builtData = { classes: classes, grades: grades, school: school, world: world, updatedAt: Date.now() };
-                await db.collection('rankings').doc('mode_' + mode).set(builtData);
-                setPersistentCache('MODE_' + mode, builtData);
-                refreshLB();
-                alert(`「${getModeName(mode)}」名人堂榜單重建完成！（共彙整 ${snap.size} 筆舊紀錄）`);
-            } catch (e) {
-                console.error("Rebuild Mode Ranking Error:", e);
-                alert("重建失敗：" + e.message);
-                refreshLB();
-            }
-        }
-
-        async function rebuildSeasonRankingWithPassword() {
-            if (!db) { alert("資料庫未連接！"); return; }
-            const seasonId = currentCompSeason;
-            const seasonLabel = (seasonId === 'season2') ? '校慶賽季2' : '賽季1';
-            const pwd = prompt(`請輸入管理員密碼以重建「${seasonLabel}」龍虎榜（每級頭 5 名）：`);
-            if (pwd !== "Ltmps124578") {
-                if (pwd !== null && pwd !== "") alert("密碼錯誤！");
-                return;
-            }
-            const container = document.getElementById('comp-grid-container');
-            container.innerHTML = '<div style="text-align:center; padding:20px; grid-column:1/-1; color:#facc15;">正在從舊資料庫掃描並重建賽季榜單，請稍候...</div>';
-            try {
-                let snap;
-                if (seasonId === 'season2') {
-                    snap = await db.collection('leaderboard').where('season', '==', 'season2').get();
-                } else {
-                    snap = await db.collection('leaderboard').where('mode', '==', 'season1').get();
-                }
-
-                const grades = { '1':[], '2':[], '3':[], '4':[], '5':[], '6':[] };
-                snap.forEach(doc => {
-                    const d = doc.data();
-                    if (d.type !== 'student') return;
-                    if (seasonId === 'season1' && !isBeforeSeason1Cutoff(d)) return;
-                    if (seasonId === 'season2') {
-                        if (!isWithinSeason2Doc(d)) return;
-                        if (d.songId && d.songId !== 'song_30') return;
-                    }
-                    const gKey = String(parseInt(d.grade, 10));
-                    if (!grades[gKey]) return;
-                    const entry = {
-                        name: d.name,
-                        score: Number(d.score) || 0,
-                        grade: d.grade,
-                        class: d.class || '',
-                        classId: d.classId || '',
-                        type: 'student',
-                        lastName: d.lastName || ''
-                    };
-                    grades[gKey] = upsertTopList(grades[gKey], entry, RANK_MAX_SEASON).list;
-                });
-
-                await db.collection('rankings').doc('comp_' + seasonId).set({ grades: grades, updatedAt: Date.now() });
-                setPersistentCache('COMP_' + seasonId, grades);
-                renderCompGrid(container, grades);
-                alert(`「${seasonLabel}」龍虎榜重建完成！（共掃描 ${snap.size} 筆舊紀錄，每級已濃縮為頭 5 名）`);
-            } catch (e) {
-                console.error("Rebuild Season Ranking Error:", e);
-                alert("重建失敗：" + e.message);
-                removePersistentCache('COMP_' + seasonId);
-                fetchSeasonLeaderboard(seasonId);
-            }
         }
 
         const VFX = {
@@ -2764,6 +2426,7 @@
                 drawNotes(ctx, session.p2.notes, y2, '#f472b6', now, speed, beatSec, isVanishingP1, 2);
             }
 
+            // 🛡️ 安全結束判定：確保遊戲時間已推進至接近尾聲 (85% 以上)，防止 iPad 開局緩衝異常提早觸發結算
             if (config.mode === 'anniversary' && !session.ending && session.lastNoteTargetTime > 0) {
                 const bgm = document.getElementById('bgm-season1');
                 const allDone = session.p1.notes.length > 0 && session.p1.notes.every(n => n.hit || n.missed);
@@ -3145,9 +2808,8 @@
 
             // 賽季2期間遊玩校慶歌曲，必須先完成 Google OAuth 登入
             if (isSeason2Song && !isGoogleLoggedIn) {
-                const client = ensureGoogleTokenClient();
-                if (client) {
-                    client.requestAccessToken();
+                if (tokenClient) {
+                    tokenClient.requestAccessToken();
                 } else {
                     alert("Google 登入服務未載入，請刷新頁面重試。");
                 }
